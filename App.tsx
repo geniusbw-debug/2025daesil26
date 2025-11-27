@@ -7,7 +7,9 @@ import { AppView, Student, Task, Submission, AppConfig } from './types';
 import { DEFAULT_TASKS, DEFAULT_STUDENTS } from './constants';
 import { saveSubmissionLocal, syncToGoogleSheet, fetchConfigFromSheet } from './submissionService';
 
-const FIXED_SHEET_URL = "https://script.google.com/macros/s/AKfycbx43BA0gR8Fmzu9lsV4Dl4u1Sm-x0F0LYXOBRcX5Aor2rKi8ieWBh9n3mrsAhO-GiMyiw/exec";
+// [수정됨] 라이브러리 주소가 아닌, 이전에 사용하던 정상적인 웹 앱 URL(/exec)로 복구했습니다.
+// 만약 이 주소가 아니라면, 관리자 패널에서 올바른 URL을 입력해주세요.
+const FIXED_SHEET_URL = "https://script.google.com/macros/s/AKfycby1E1KhyFmO-_lskmKucDnoHrfrYe9sXZUZ4dRiE_qFhXfP_zJiZCveeBLAla7R3fpn/exec";
 
 const App: React.FC = () => {
   const [view, setView] = useState<AppView>(AppView.STUDENT_SELECT);
@@ -18,7 +20,7 @@ const App: React.FC = () => {
       const parsed = JSON.parse(saved);
       return {
         ...parsed,
-        sheetUrl: parsed.sheetUrl || FIXED_SHEET_URL,
+        sheetUrl: FIXED_SHEET_URL, // 고정 URL 적용
         students: parsed.students || DEFAULT_STUDENTS,
         adminPassword: parsed.adminPassword || '0000'
       };
@@ -42,16 +44,19 @@ const App: React.FC = () => {
   useEffect(() => {
     const loadRemoteConfig = async () => {
       if (config.sheetUrl) {
-        const remoteConfig = await fetchConfigFromSheet(config.sheetUrl);
-        if (remoteConfig) {
-          console.log("Loaded config from Sheet:", remoteConfig);
-          // 병합: sheetUrl은 고정, 나머지는 원격 설정 우선
-          const newConfig = {
-            ...remoteConfig,
-            sheetUrl: config.sheetUrl, // URL은 로컬 고정값 유지
-          };
-          setConfig(newConfig);
-          localStorage.setItem('kiosk_config', JSON.stringify(newConfig));
+        try {
+          const remoteConfig = await fetchConfigFromSheet(config.sheetUrl);
+          if (remoteConfig) {
+            console.log("Loaded config from Sheet:", remoteConfig);
+            const newConfig = {
+              ...remoteConfig,
+              sheetUrl: FIXED_SHEET_URL,
+            };
+            setConfig(newConfig);
+            localStorage.setItem('kiosk_config', JSON.stringify(newConfig));
+          }
+        } catch (e) {
+          console.warn("Failed to load remote config (offline or bad URL):", e);
         }
       }
     };
