@@ -68,7 +68,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, config, onUpdateConfig
 
   // Auto-fetch data when entering checklist tab
   useEffect(() => {
-    if (activeTab === 'checklist' && sheetUrl) {
+    if (activeTab === 'checklist' && sheetUrl && sheetUrl.endsWith('/exec')) {
       const loadData = async () => {
         setIsFetching(true);
         try {
@@ -174,13 +174,11 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, config, onUpdateConfig
     setSheetUrl(cleanSheetUrl); 
     
     // Auto-sync roster to Google Sheet whenever config is saved
-    if (cleanSheetUrl) {
-      // 1. 명단 동기화
+    if (cleanSheetUrl && cleanSheetUrl.endsWith('/exec')) {
       syncRosterToSheet(updatedStudents, cleanSheetUrl)
         .then(() => console.log("Auto-synced roster to sheet"))
         .catch(err => console.error("Auto-sync failed", err));
         
-      // 2. 전체 설정 동기화 (비밀번호, 항목 등)
       saveConfigToSheet(newConfig, cleanSheetUrl)
         .then(() => console.log("Auto-synced config to sheet"))
         .catch(err => console.error("Config sync failed", err));
@@ -510,7 +508,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, config, onUpdateConfig
                           <li>액세스 권한이 있는 사용자: '모든 사용자' (중요!)</li>
                         </ul>
                       </li>
-                      <li>생성된 <strong>웹 앱 URL</strong>은 앱에 자동으로 적용됩니다.</li>
+                      <li>생성된 <strong>웹 앱 URL</strong>을 복사해서 아래 칸에 붙여넣고 저장하세요.</li>
                     </ol>
                     <div className="mt-4 flex justify-end gap-3">
                       <button onClick={handleCopyScript} className="bg-white text-green-700 border-2 border-green-200 px-6 py-3 rounded-xl shadow-sm hover:bg-green-600 hover:text-white hover:border-green-600 font-bold whitespace-nowrap transition-all flex items-center gap-2"><span>📜</span> 스크립트 복사</button>
@@ -518,16 +516,23 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onClose, config, onUpdateConfig
                  </div>
 
                 <div className="space-y-3">
-                  <label className="block text-base font-bold text-gray-700">웹 앱 URL (자동 고정됨)</label>
-                  <input type="text" value={sheetUrl} readOnly className="w-full p-4 border-2 border-gray-200 rounded-xl bg-gray-100 font-mono text-sm text-gray-500 cursor-not-allowed" />
+                  <label className="block text-base font-bold text-gray-700">웹 앱 URL 붙여넣기</label>
+                  <input type="text" value={sheetUrl} onChange={(e) => setSheetUrl(e.target.value)} placeholder="https://script.google.com/macros/s/..." className={`w-full p-4 border-2 rounded-xl focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none font-mono text-sm transition-all text-gray-600 ${sheetUrl && !sheetUrl.trim().endsWith('/exec') ? 'border-red-500 bg-red-50' : 'border-gray-200'}`} />
+                  {sheetUrl && !sheetUrl.trim().endsWith('/exec') && (
+                    <p className="text-xs text-red-500 font-bold mt-1">
+                      ⚠️ 주의: 주소가 '/exec'로 끝나야 합니다. '라이브러리' 주소인지 확인해주세요.
+                    </p>
+                  )}
+                  <p className="text-xs text-gray-400">
+                    * 주소가 'https://script.google.com/macros/s/...'로 시작하고 '/exec'로 끝나야 합니다.
+                  </p>
                 </div>
               </div>
               <div className="pt-4 pb-8"><SaveButton /></div>
             </div>
           )}
         </div>
-
-        {/* ... Modals (Paste, Confirm, Success) ... */}
+        {/* ... (Modals remain same) ... */}
         {showPasteModal && (
           <div className="absolute inset-0 bg-black/60 flex items-center justify-center p-4 z-[60] backdrop-blur-sm animate-fade-in">
             <div className="bg-white rounded-3xl p-8 w-full max-w-lg shadow-2xl transform transition-all scale-100 border-4 border-indigo-50">
