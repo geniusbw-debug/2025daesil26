@@ -1,0 +1,5 @@
+{
+  "name": "2025 2학년 6반",
+  "description": "A tablet-friendly kiosk for elementary students to submit tasks. Features a 5x5 student grid, task selection, and Google Sheets integration support.",
+  "requestFramePermissions": []
+}
