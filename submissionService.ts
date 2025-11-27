@@ -1,3 +1,4 @@
+
 import { Submission, Student, AppConfig } from './types';
 
 const STORAGE_KEY = 'kiosk_submissions';
@@ -105,15 +106,40 @@ export const fetchSubmissionsFromSheet = async (scriptUrl: string): Promise<Subm
       body: JSON.stringify({ action: "FETCH_DATA" })
     });
     
-    const result = await response.json();
+    // Check if response is OK or HTML (which indicates error or redirect to auth page)
+    const text = await response.text();
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch (e) {
+      console.error("Invalid JSON response from sheet (likely HTML error page):", text.substring(0, 100));
+      return [];
+    }
+
     if (result.result === "success" && Array.isArray(result.data)) {
-      return result.data.map((item: any) => ({
-        studentId: 0,
-        studentName: item.studentName,
-        taskLabel: item.taskLabel,
-        timestamp: new Date(item.date + 'T12:00:00').toISOString(),
-        synced: true
-      }));
+      return result.data.map((item: any) => {
+        // 날짜 파싱 안전장치
+        let isoDate = new Date().toISOString();
+        if (item.date) {
+           if (item.date.includes('-')) {
+             isoDate = new Date(item.date + 'T12:00:00').toISOString();
+           } else {
+             const str = String(item.date);
+             if (str.length === 8) {
+               const ymd = str.substring(0,4) + '-' + str.substring(4,6) + '-' + str.substring(6,8);
+               isoDate = new Date(ymd + 'T12:00:00').toISOString();
+             }
+           }
+        }
+        
+        return {
+          studentId: 0,
+          studentName: item.studentName,
+          taskLabel: item.taskLabel,
+          timestamp: isoDate,
+          synced: true
+        };
+      });
     }
     return [];
   } catch (error) {
@@ -149,7 +175,16 @@ export const fetchConfigFromSheet = async (scriptUrl: string): Promise<AppConfig
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: "LOAD_CONFIG" })
     });
-    const result = await response.json();
+    
+    const text = await response.text();
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch (e) {
+      console.warn("Invalid config response (likely HTML):", text.substring(0, 50));
+      return null;
+    }
+
     if (result.result === "success" && result.config) {
       return result.config as AppConfig;
     }
